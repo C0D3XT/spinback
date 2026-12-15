@@ -1,3 +1,7 @@
+# Website Link
+
+https://spinback.luckydrum8192.chatgpt.site/
+
 # Spinback
 
 A browser game for guessing songs from a Spotify or Apple Music playlist. Paste a **public playlist link** or choose one of the sample playlists to start. Players need a browser and an internet connection. There’s no app to install, streaming account to connect, or playlist file to upload.
