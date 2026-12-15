@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Game, suggestions } from '../public/game.js'
+import { CLIPS, Game, suggestions } from '../public/game.js'
 import { readSelection, resolveDraw, selectionFor } from '../public/catalog.js'
 import { handle } from '../src/handler.js'
 import { fetchPlaylist, fetchTracks, PlaylistError } from '../src/providers.js'
@@ -58,7 +58,7 @@ test('Spotify count detection and full-list paste keep every unique ID and reuse
   assert.equal(played.size, 150)
   assert.ok(played.has(sid(150)))
   assert.equal(game.solved, 150)
-  assert.equal(game.score, 750)
+  assert.equal(game.score, CLIPS.length * 150)
   assert.equal(requests.flatMap(r => r.ids).length, 50)
   assert.ok(requests.every(r => r.ids.length <= 5))
 })

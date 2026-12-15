@@ -70,6 +70,18 @@ $('suggest').onchange = event => {
   settings.suggest = event.target.checked
   save('settings', settings)
 }
+$('maxPoints').textContent = CLIPS.length
+for (const seconds of CLIPS) {
+  const option = document.createElement('label')
+  const input = document.createElement('input')
+  input.type = 'radio'
+  input.name = 'start'
+  input.value = seconds
+  const duration = document.createElement('span')
+  duration.textContent = seconds + 's'
+  option.append(input, duration)
+  $('clipOptions').append(option)
+}
 for (const radio of all('input[type="radio"]')) {
   radio.checked = settings[radio.name] === Number(radio.value)
   radio.onchange = () => {

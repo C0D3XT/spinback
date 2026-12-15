@@ -239,6 +239,8 @@ dialog .primary { height: 3.28rem; font-size: 1.07rem; margin-top: 1.5rem; borde
 fieldset { padding: 0; border: none; margin-top: 1.4rem; display: flex; gap: .43rem }
 legend { margin-bottom: .63rem }
 fieldset label { flex: 1; position: relative }
+#clipOptions { flex-wrap: wrap }
+#clipOptions label { flex-basis: 2.67rem }
 fieldset span { display: grid; place-items: center; background: #2a2b2e; border-radius: 10px; height: 2.55rem; font-weight: 620; font-size: .94rem }
 fieldset input { cursor: pointer; position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0 }
 fieldset input:checked + span { background: var(--lime); color: var(--ink) }

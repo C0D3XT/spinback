@@ -20,9 +20,9 @@ The browser keeps the full list in memory and loads missing metadata and preview
 4. Every skip or wrong guess unlocks a longer clip. A correct answer earns points based on the length of the clip.
 5. The final screen lists every song with a link back to its streaming service.
 
-| Clip length | 0.1s | 0.5s | 2s | 8s | 15s |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Points | 5 | 4 | 3 | 2 | 1 |
+| Clip length | 0.1s | 0.5s | 1s | 2s | 4s | 8s | 15s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Points | 7 | 6 | 5 | 4 | 3 | 2 | 1 |
 
 A game defaults to ten songs, or fewer if the playlist is shorter. Settings let you change the starting clip, volume, suggestions and number of songs. Finished-game stats and settings stay in local browser storage.
 

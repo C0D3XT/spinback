@@ -24,7 +24,7 @@ test('suggestions filter by artist and title and do not list songs for an empty 
   assert.equal(suggestions(tracks, 'sol').length, 2)
 })
 
-test('misses and skips advance through the five clips, then reveal without scoring', () => {
+test('misses and skips advance through all clips, then reveal without scoring', () => {
   const game = start(1)
   for (const [i, t] of CLIPS.entries()) {
     assert.equal(game.clip, t)
@@ -54,7 +54,7 @@ test('the game draws only from the playlist without repeating, caps round count 
     game.next()
   }
   assert.equal(game.solved, 3)
-  assert.equal(game.score, 14)
+  assert.equal(game.score, CLIPS.length * 3 - 1)
   assert.equal(game.results.length, 3)
 })
 
@@ -65,7 +65,7 @@ test('an unavailable preview draws a replacement or shortens the game without pe
   assert.notEqual(game.current, first)
   assert.equal(game.size, 2)
   game.guess(game.current)
-  assert.equal(game.score, 3)
+  assert.equal(game.score, CLIPS.length - CLIPS.indexOf(2))
   game.next()
   game.replaceUnavailable()
   assert.equal(game.current, null)

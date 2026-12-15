@@ -149,7 +149,7 @@
     <ol class="guide">
       <li><b>Pick a playlist</b><p>In Spotify or Apple Music, choose a public playlist and use Share to copy its link. Paste it here or pick a sample.</p></li>
       <li><b>Listen to a short clip</b><p>Tap the record to play. Replay as often as you like. A wrong guess or a skip unlocks a longer clip, up to 15 seconds.</p></li>
-      <li><b>Name the song</b><p>Type the title and press Enter, or search for a title or artist and select a song. Earlier guesses earn more points, up to five per song.</p></li>
+      <li><b>Name the song</b><p>Type the title and press Enter, or search for a title or artist and select a song. Earlier guesses earn more points, up to <span id="maxPoints"></span> per song.</p></li>
     </ol>
     <p class="fine">Long playlist? Paste the full selection of track links if the music service only shares part of the list. Choose All in Settings to play every available song.</p>
     <button class="primary" data-dismiss>Got it</button>
@@ -170,11 +170,6 @@
     <label class="custom-rounds">Custom song count<input id="customRounds" type="number" inputmode="numeric" min="1" step="1" placeholder="Enter number"></label>
     <fieldset id="clipOptions">
       <legend>Starting clip length</legend>
-      <label><input type="radio" name="start" value="0.1"><span>0.1s</span></label>
-      <label><input type="radio" name="start" value="0.5"><span>0.5s</span></label>
-      <label><input type="radio" name="start" value="2"><span>2s</span></label>
-      <label><input type="radio" name="start" value="8"><span>8s</span></label>
-      <label><input type="radio" name="start" value="15"><span>15s</span></label>
     </fieldset>
     <p class="fine">Game length and starting clip apply to your next game. Longer starting clips are worth fewer points.</p>
     <button class="primary" data-dismiss>Done</button>
