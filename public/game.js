@@ -1,4 +1,4 @@
-export const CLIPS = [0.1, 0.5, 2, 8, 15]
+export const CLIPS = [0.1, 0.5, 1, 2, 4, 8, 15]
 
 export function normalize(value) {
   return value.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
