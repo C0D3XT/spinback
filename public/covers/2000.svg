@@ -1,0 +1,18 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="bg" x2="0.5" y2="1"><stop stop-color="#24d8f8"/><stop offset=".65" stop-color="#1568f5"/><stop offset="1" stop-color="#1328b3"/></linearGradient>
+  <linearGradient id="cd" x1="0" y1=".1" x2="1" y2=".6"><stop stop-color="#fff"/><stop offset=".14" stop-color="#6eacff"/><stop offset=".36" stop-color="#fff"/><stop offset=".57" stop-color="#aba0fd"/><stop offset=".77" stop-color="#f8a6da"/><stop offset="1" stop-color="#ccffff"/></linearGradient>
+  <path id="glint" fill="#fff" d="M0 -21 Q1 -2 17 0 Q1 2 0 21 Q-1 2 -17 0Q-1 -2 0 -21"/>
+ </defs>
+ <path fill="url(#bg)" d="M0 0H100V100H0z"/>
+ <g transform="translate(49 53) rotate(-35) scale(1 .82)">
+  <circle cy="4" r="44" fill="#1726a5"/>
+  <circle r="44" fill="url(#cd)" stroke="white" stroke-width="2"/>
+  <path fill="#6ffffa" opacity=".8" d="M0 0L42 -7A43 43 0 0 1 36 23ZM0 0L-42 7A43 43 0 0 1 -36 -23Z"/>
+  <path fill="#fff" opacity=".75" d="M0 0L23 -36A43 43 0 0 1 35 -25ZM0 0L-23 36A43 43 0 0 1 -35 25Z"/>
+  <circle r="14" fill="#dffaff" stroke="#9382fa" stroke-width="2"/>
+  <circle r="7" fill="#2262ef"/>
+ </g>
+ <use href="#glint" transform="translate(78 25)"/><use href="#glint" transform="translate(18 66) scale(.8)"/>
+ <use href="#glint" transform="translate(24 15) scale(.45)"/><use href="#glint" transform="translate(82 82) scale(.42)"/>
+</svg>

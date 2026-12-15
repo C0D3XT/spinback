@@ -1,0 +1,15 @@
+{
+  "name": "spinback",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A song guessing game for public Spotify and Apple Music playlists.",
+  "type": "module",
+  "engines": { "node": ">=22.21" },
+  "scripts": {
+    "start": "node --use-env-proxy scripts/server.mjs",
+    "dev": "node --use-env-proxy scripts/server.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.js",
+    "test:live": "node --use-env-proxy scripts/check-providers.mjs"
+  }
+}

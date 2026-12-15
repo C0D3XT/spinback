@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0c0d">
+  <meta name="description" content="Guess songs from short audio clips. Play Spinback with your own public Spotify or Apple Music playlist in your browser.">
+  <title>Spinback — Guess the song</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 1 1 4.2 2.5c-1 .6-1.5 1-1.5 2M12 17h.01"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><rect x="3" y="11" width="4" height="10" rx="1"/><rect x="10" y="3" width="4" height="18" rx="1"/><rect x="17" y="7" width="4" height="14" rx="1"/></symbol>
+    <symbol id="cog" viewBox="0 0 24 24">
+      <path d="m9.5 4 .5-2h4l.5 2 2.3 1.4 2.1-.6 2 3.5-1.5 1.6v3.7l1.5 1.8-2 3.5-2.2-.5-2.2 1.3L14 22h-4l-.5-2.3-2.2-1.3-2.2.5-2-3.5 1.5-1.8V10L3.1 8.3l2-3.5 2.1.6z"/><circle cx="12" cy="12" r="3.3"/>
+    </symbol>
+    <symbol id="spotify" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="11.7" fill="#1ed760" stroke="none"/>
+      <path stroke="#0a0c0b" stroke-width="2.1" d="M5.2 8.5c5.4-1.6 10.1-.9 14.1 1.1"/>
+      <path stroke="#0a0c0b" stroke-width="1.8" d="M6 12.2c4.5-1.3 8.6-.7 12 1.2"/>
+      <path stroke="#0a0c0b" stroke-width="1.6" d="M6.9 15.8c3.4-.9 6.7-.7 10 1.1"/>
+    </symbol>
+    <symbol id="apple" viewBox="0 0 24 24">
+      <defs><linearGradient id="music" x2="0" y2="1"><stop stop-color="#fc6179"/><stop offset="1" stop-color="#fa233b"/></linearGradient></defs>
+      <rect x=".5" y=".5" width="23" height="23" rx="5.6" fill="url(#music)" stroke="none"/>
+      <path d="M18 5.2c0-.7-.5-1-1.1-.8L8.7 6.1c-.6.1-.8.4-.8 1.1v8.25c0 .55-.24.75-.8.88l-1.35.3C3 17.27 4.05 21.3 7 20.48c1.7-.47 2.15-1.45 2.15-2.87v-7.5c0-.57.15-.76.66-.87l6.5-1.34c.35-.07.49.08.49.42v5.5c0 .5-.16.73-.72.83l-1.45.31c-2.83.6-1.71 4.69 1.22 3.82C17.39 18.33 18 17.45 18 16z" fill="white" stroke="none"/>
+    </symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M9.5 8 12 5.5a4.6 4.6 0 1 1 6.5 6.5L16 14.5m-8-5L5.5 12a4.6 4.6 0 1 0 6.5 6.5l2.5-2.5m-6-1 7-7"/></symbol>
+    <symbol id="clipboard" viewBox="0 0 24 24"><rect x="8" y="2.5" width="8" height="5" rx="1.5"/><path d="M7.5 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1.5"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.5Q5 1 8.1 2.7l12.1 7.5q2.9 1.8 0 3.6L8.1 21.3Q5 23 5 19.5Z"/></symbol>
+    <symbol id="stop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="skip" viewBox="0 0 24 24"><path d="M4 5l11 7-11 7z" fill="currentColor"/><path d="M19 5v14" stroke-width="2.6"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="note" viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="18" cy="15.5" rx="3" ry="2.5"/></symbol>
+    <symbol id="repeat" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></symbol>
+  </svg>
+
+  <header>
+    <a class="brand" id="home" href="/" aria-label="Spinback home"><img src="/mark.svg" alt="" width="44" height="37"><span>spinback</span></a>
+    <nav aria-label="Game controls">
+      <button class="how" aria-label="How to play" data-open="instructions"><svg><use href="#help"/></svg><span>How to play</span></button>
+      <span class="divider"></span>
+      <button class="round" data-open="stats" aria-label="Your stats" title="Your stats"><svg><use href="#chart"/></svg></button>
+      <button class="round" data-open="settings" aria-label="Settings" title="Settings"><svg><use href="#cog"/></svg></button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="landing" aria-labelledby="heading">
+      <div class="art" aria-hidden="true"><img src="/vinyl.webp" width="960" height="960" class="disc" alt="" fetchpriority="high"></div>
+      <h1 id="heading">Guess the <em>song</em></h1>
+      <p class="subtitle">Play with a <strong><svg><use href="#spotify"/></svg>Spotify</strong> or <strong><svg><use href="#apple"/></svg>Apple Music</strong> playlist</p>
+
+      <form id="import" novalidate>
+        <div class="field">
+          <svg><use href="#link"/></svg>
+          <input id="url" aria-label="Public playlist link" aria-describedby="error" placeholder="Paste a public playlist link" type="url" required maxlength="2048" spellcheck="false" autocapitalize="off" autocomplete="off">
+          <button type="button" class="paste" id="paste"><svg><use href="#clipboard"/></svg><span>Paste</span></button>
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <button class="primary" id="start" type="submit"><svg><use href="#play"/></svg><span>Start game</span></button>
+      </form>
+      <div class="sample-heading">Or try a playlist</div>
+      <div class="samples">
+        <button data-link="https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb"><img width="42" height="42" alt="" src="/covers/pop.svg"><span>Today’s Hits</span></button>
+        <button data-link="https://open.spotify.com/playlist/37i9dQZF1DX4o1oenSJRJd"><img width="42" height="42" alt="" src="/covers/2000.svg"><span>All Out 2000s</span></button>
+        <button data-link="https://music.apple.com/us/playlist/rock-classics/pl.ae12fec18a8b471788ee5956ac67b95a"><img width="42" height="42" alt="" src="/covers/rock.svg"><span>Rock Classics</span></button>
+      </div>
+    </section>
+
+    <section id="playing" hidden aria-labelledby="listName">
+      <div class="game-top">
+        <div class="playlist-info">
+          <a target="_blank" rel="noopener noreferrer" id="listLink"><svg><use/></svg><span id="listName"></span></a>
+          <span id="trackCount"></span>
+        </div>
+        <button class="round" id="exit" aria-label="Leave game" title="Leave game"><svg><use href="#cross"/></svg></button>
+      </div>
+      <div class="progress"><span id="trackNumber"></span><span id="points"></span></div>
+      <div class="art" id="deck">
+        <img src="/vinyl.webp" alt="" class="disc" width="960" height="960">
+        <button id="listen" aria-label="Play clip"><svg><use href="#play"/></svg></button>
+      </div>
+      <div id="guessing">
+        <div class="listen-label" id="listenLabel" aria-live="polite"></div>
+        <div class="segments" id="segments" aria-label="Clip lengths"></div>
+        <form id="guessForm" novalidate>
+          <div class="search-wrap">
+            <div class="field">
+              <svg><use href="#search"/></svg>
+              <input id="guess" placeholder="Name the song" aria-label="Name the song" role="combobox" aria-controls="choices" aria-expanded="false" aria-autocomplete="list" maxlength="400" autocomplete="off" spellcheck="false">
+            </div>
+            <div role="listbox" aria-label="Playlist songs" id="choices" hidden></div>
+          </div>
+          <button class="primary" type="submit" id="submitGuess"><span>Skip</span><svg><use href="#skip"/></svg></button>
+        </form>
+        <p class="status" id="feedback" aria-live="polite"></p>
+        <button class="quiet" id="skipGuess" hidden>Skip this clip</button>
+      </div>
+      <div id="reveal" hidden>
+        <p id="outcome" role="status"></p>
+        <h2 id="song"></h2>
+        <p id="artist"></p>
+        <a id="openTrack" target="_blank" rel="noopener noreferrer"><svg><use/></svg><span></span></a>
+        <button id="next" class="primary"><span>Next song</span><svg><use href="#skip"/></svg></button>
+      </div>
+    </section>
+
+    <section id="results" hidden aria-labelledby="resultsTitle">
+      <div class="art"><img src="/vinyl.webp" class="disc" alt=""></div>
+      <h1 tabindex="-1" id="resultsTitle">Game over</h1>
+      <p class="subtitle" id="finalScore"></p>
+      <ol class="rounds" id="recap"></ol>
+      <p class="status" id="unavailable" hidden></p>
+      <button class="primary" id="again"><svg><use href="#repeat"/></svg>Play again</button>
+      <button class="quiet" id="changeList">Choose another playlist</button>
+    </section>
+  </main>
+  <noscript>Enable JavaScript in your browser to play Spinback.</noscript>
+  <dialog id="instructions" aria-labelledby="howTitle">
+    <button class="dismiss" aria-label="Close" data-dismiss><svg><use href="#cross"/></svg></button>
+    <h2 id="howTitle">How to play</h2>
+    <ol class="guide">
+      <li><b>Pick a playlist</b><p>In Spotify or Apple Music, choose a public playlist and use Share to copy its link. Paste it here or pick a sample.</p></li>
+      <li><b>Listen to a short clip</b><p>Tap the record to play. Replay as often as you like. A wrong guess or a skip unlocks a longer clip, up to 15 seconds.</p></li>
+      <li><b>Name the song</b><p>Type the title and press Enter, or search for a title or artist and select a song. Earlier guesses earn more points, up to five per song.</p></li>
+    </ol>
+    <p class="fine">Only songs with available previews can play. Public pages may show just part of a playlist, often the first 100 songs on Spotify.</p>
+    <button class="primary" data-dismiss>Got it</button>
+  </dialog>
+  <dialog id="settings" aria-labelledby="settingsTitle">
+    <button class="dismiss" aria-label="Close" data-dismiss><svg><use href="#cross"/></svg></button>
+    <h2 id="settingsTitle">Settings</h2>
+    <div class="setting-title"><label for="volume">Volume</label><output for="volume" id="level"></output></div>
+    <input id="volume" type="range" min="0" max="100" step="1">
+    <label class="setting-title toggle">Show song suggestions<input id="suggest" type="checkbox" role="switch"></label>
+    <fieldset id="roundOptions">
+      <legend>Songs per game</legend>
+      <label><input type="radio" name="rounds" value="5"><span>5</span></label>
+      <label><input type="radio" name="rounds" value="10"><span>10</span></label>
+      <label><input type="radio" name="rounds" value="20"><span>20</span></label>
+      <label><input type="radio" name="rounds" value="0"><span>All</span></label>
+    </fieldset>
+    <fieldset id="clipOptions">
+      <legend>Starting clip length</legend>
+      <label><input type="radio" name="start" value="0.1"><span>0.1s</span></label>
+      <label><input type="radio" name="start" value="0.5"><span>0.5s</span></label>
+      <label><input type="radio" name="start" value="2"><span>2s</span></label>
+      <label><input type="radio" name="start" value="8"><span>8s</span></label>
+      <label><input type="radio" name="start" value="15"><span>15s</span></label>
+    </fieldset>
+    <p class="fine">Game length and starting clip apply to your next game. Longer starting clips are worth fewer points.</p>
+    <button class="primary" data-dismiss>Done</button>
+  </dialog>
+  <dialog id="stats" aria-labelledby="statsTitle">
+    <button class="dismiss" aria-label="Close" data-dismiss><svg><use href="#cross"/></svg></button>
+    <h2 id="statsTitle">Your stats</h2>
+    <div class="summary">
+      <div><b id="completed"></b><span>Games</span></div>
+      <div><b id="correct"></b><span>Correct</span></div>
+      <div><b id="accuracy"></b><span>Accuracy</span></div>
+    </div>
+    <p id="statNote" class="fine"></p>
+    <button class="primary" data-dismiss>Close</button>
+  </dialog>
+  <dialog id="leave" aria-labelledby="leaveTitle">
+    <h2 id="leaveTitle">Leave this game?</h2>
+    <p>Your current score and progress will be lost.</p>
+    <button class="primary" data-dismiss>Keep playing</button>
+    <button class="quiet" id="confirmExit">Leave game</button>
+  </dialog>
+</body>
+</html>

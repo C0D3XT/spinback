@@ -1,0 +1,14 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="paper" x2=".8" y2="1"><stop stop-color="#ffcf4b"/><stop offset="1" stop-color="#ff4719"/></linearGradient>
+</defs>
+<path fill="url(#paper)" d="M0 0H100V100H0z"/>
+<path fill="#fb5622" d="M0 40L38 47L0 21M0 69L32 57L0 60M41 0L50 31L28 0M100 48L78 62L100 56M100 80L64 78L97 100M74 100L51 84L61 100"/>
+<g transform="rotate(37 50 50)">
+ <path d="M42 47Q21 55 31 68C32 78 17 92 25 101L40 110L71 111Q81 96 67 83Q58 75 68 64Q74 55 61 54Q61 66 54 64L45 57Q39 55 42 47" fill="#1e151b" stroke="#fff1b1" stroke-width="2.5"/>
+ <path fill="#1b151b" d="M45 75L45 11L42 7L42-1H57V9L54 13V75"/>
+ <path fill="#fff2c7" d="M37 67L58 70L47 79L64 74L39 95L45 83L34 86L48 74Z"/>
+ <path stroke="#ffe0a6" stroke-width="1.6" d="M46 15H53M46 23H53M46 32H53M46 40H53M46 47H53M46 53H53M46 59H53"/>
+</g>
+<path fill="#24171b" d="M26 9L7 29L19 28L15 41L36 18L23 22Z"/>
+</svg>
