@@ -1,5 +1,7 @@
 import { Game, CLIPS, suggestions } from './game.js'
 import { ClipPlayer } from './audio.js'
+import { resolveDraw } from './catalog.js'
+import { trackImporter } from './track-import.js'
 
 const $ = id => document.getElementById(id)
 const all = selector => [...document.querySelectorAll(selector)]
@@ -18,13 +20,15 @@ function save(key, data) {
 
 const prefs = read('settings')
 const settings = {
-  rounds: [5, 10, 20, 0].includes(prefs.rounds) ? prefs.rounds : 10,
+  rounds: Number.isSafeInteger(prefs.rounds) && prefs.rounds >= 0 ? prefs.rounds : 10,
   start: CLIPS.includes(prefs.start) ? prefs.start : 0.1,
   suggest: prefs.suggest !== false,
   volume: Number.isFinite(prefs.volume) ? Math.min(1, Math.max(0, prefs.volume)) : 0.6,
 }
 const stats = { games: 0, solved: 0, songs: 0, ...read('stats') }
 const player = new ClipPlayer(settings.volume, showPlayback, replaceTrack)
+const tracks = trackImporter(start)
+let lookup, recapPosition, failedAudio
 let game, importing = false, choices = [], highlight = -1, heard = false
 
 function show(id) {
@@ -69,12 +73,28 @@ $('suggest').onchange = event => {
 for (const radio of all('input[type="radio"]')) {
   radio.checked = settings[radio.name] === Number(radio.value)
   radio.onchange = () => {
+    if (radio.name === 'rounds') $('customRounds').value = ''
     settings[radio.name] = Number(radio.value)
     save('settings', settings)
   }
 }
 
+if (![0, 5, 10, 20].includes(settings.rounds)) $('customRounds').value = settings.rounds
+$('customRounds').oninput = event => {
+  const count = event.target.valueAsNumber
+  if (!Number.isSafeInteger(count) || count < 1) return
+  for (const radio of all('input[name="rounds"]')) radio.checked = false
+  settings.rounds = count
+  save('settings', settings)
+}
+$('customRounds').onchange = event => {
+  if (!Number.isSafeInteger(event.target.valueAsNumber) || !event.target.validity.valid) {
+    event.target.value = document.querySelector('input[name="rounds"]:checked') ? '' : settings.rounds
+  }
+}
+
 function home() {
+  lookup?.abort()
   player.clear()
   game = null
   show('landing')
@@ -111,6 +131,7 @@ $('paste').onclick = async () => {
       const value = (await navigator.clipboard.readText()).trim()
       if (importing) return
       if (!value) throw new Error('Empty clipboard')
+      if (tracks.intercept(value)) return
       $('url').value = value
       updateUrl()
     } catch {
@@ -121,13 +142,13 @@ $('paste').onclick = async () => {
 }
 function busy(value) {
   importing = value
-  for (const el of all('#import button, #url, .samples button')) el.disabled = value
+  for (const el of all('#import button, #url, #importTracks, .samples button')) el.disabled = value
   $('start').classList.toggle('loading', value)
   label($('start'), value ? 'Loading playlist…' : 'Start game')
   $('import').setAttribute('aria-busy', String(value))
 }
 async function loadPlaylist(url) {
-  if (importing) return
+  if (importing || tracks.intercept(url)) return
   if (!url.trim()) {
     error('Paste a playlist link or choose a playlist below.')
     $('url').focus()
@@ -146,7 +167,8 @@ async function loadPlaylist(url) {
       error(data.error || 'No playable songs were found. Try a different playlist.')
       return
     }
-    start(data)
+    if (data.partial) tracks.open(data)
+    else start(data)
   } catch {
     error('Couldn’t load that playlist. Check your connection and try again.')
   } finally { busy(false) }
@@ -155,14 +177,18 @@ $('import').onsubmit = event => { event.preventDefault(); loadPlaylist($('url').
 for (const button of all('.samples button')) button.onclick = () => loadPlaylist(button.dataset.link)
 
 function start(playlist) {
+  player.unlock()
   game = new Game(playlist, settings)
-  $('listLink').href = playlist.url
+  failedAudio = 0
+  if (playlist.url) $('listLink').href = playlist.url
+  else $('listLink').removeAttribute('href')
   $('listName').textContent = playlist.name
   icon($('listLink'), playlist.service === 'Spotify' ? 'spotify' : 'apple')
   const count = playlist.tracks.length
-  $('trackCount').textContent = count + (playlist.total > count ? ' of ' + playlist.total : '') +
-    (count === 1 && playlist.total === 1 ? ' playable song' : ' playable songs') +
-    (playlist.service === 'Spotify' && count >= 100 ? ' · Public preview limit' : '')
+  const pending = playlist.tracks.some(t => !t.preview)
+  const amount = count.toLocaleString() + (playlist.total > count ? ' of ' + playlist.total.toLocaleString() : '')
+  $('trackCount').textContent = amount + (pending ? ' selected' : ' playable') +
+    (count === 1 && playlist.total === 1 ? ' song' : ' songs')
   show('playing')
   prepareTrack()
 }
@@ -171,8 +197,10 @@ function showScore() {
   $('trackNumber').textContent = 'Song ' + game.progress + ' of ' + game.size
   $('points').textContent = game.score + (game.score === 1 ? ' point' : ' points')
 }
-function prepareTrack() {
+async function prepareTrack() {
+  lookup?.abort()
   if (!game.current) return finish()
+  $('retryTrack').hidden = true
   player.clear()
   $('guessing').hidden = false
   $('reveal').hidden = true
@@ -181,15 +209,38 @@ function prepareTrack() {
   showScore()
   resetGuess()
   showPlayback()
+  if (!game.current.preview) {
+    const controller = lookup = new AbortController()
+    try {
+      await resolveDraw(game, controller.signal)
+    } catch {
+      if (controller.signal.aborted) return
+      $('listenLabel').textContent = 'Song unavailable'
+      $('listen').classList.remove('loading')
+      $('feedback').textContent = 'The music service didn’t respond. Your place is saved for this game.'
+      $('retryTrack').hidden = false
+      return
+    }
+    if (controller.signal.aborted) return
+    if (!game.current) {
+      if (game.results.length) return finish()
+      home()
+      error('No playable previews were found for these tracks.')
+      return
+    }
+    showScore()
+  }
   player.load(game.current.preview)
 }
+$('retryTrack').onclick = prepareTrack
 
 function replaceTrack() {
   if (!game || game.revealed) return
   // Avoid making a player wait through a whole playlist if the CDN is down.
-  if (game.unavailable >= 2 && !game.results.length) {
-    home()
-    error('The first three audio previews couldn’t play. Check your connection or try another playlist.')
+  if (++failedAudio >= 3) {
+    $('listenLabel').textContent = 'Couldn’t play the next clip'
+    $('feedback').textContent = 'Check your connection, then retry to continue.'
+    $('retryTrack').hidden = false
     return
   }
   game.replaceUnavailable()
@@ -204,6 +255,7 @@ function replaceTrack() {
 
 function showPlayback() {
   if (!game?.current) return
+  if (player.ready) failedAudio = 0
   const playing = player.playing
   $('deck').classList.toggle('active', playing)
   $('listen').disabled = !player.ready
@@ -351,7 +403,18 @@ function finish() {
   $('resultsTitle').textContent = game.solved === game.size ? 'Perfect game!' : 'Game over'
   $('finalScore').textContent = game.solved + ' of ' + game.size + ' correct · ' + game.score +
     (game.score === 1 ? ' point' : ' points')
-  $('recap').replaceChildren(...game.results.map(result => {
+  $('recap').replaceChildren()
+  recapPosition = 0
+  showMoreResults()
+  $('unavailable').hidden = !game.unavailable
+  $('unavailable').textContent = 'Skipped ' + game.unavailable + ' unavailable ' + (game.unavailable === 1 ? 'preview.' : 'previews.')
+  show('results')
+  $('recap').scrollTop = 0
+  $('resultsTitle').focus({ preventScroll: true })
+}
+function showMoreResults() {
+  const page = game.results.slice(recapPosition, recapPosition + 50)
+  $('recap').append(...page.map(result => {
     const li = document.createElement('li')
     const link = document.createElement('a')
     link.href = result.track.url
@@ -368,13 +431,8 @@ function finish() {
     li.append(link, points)
     return li
   }))
-  $('unavailable').hidden = !game.unavailable
-  $('unavailable').textContent = 'Skipped ' + game.unavailable + ' unavailable ' + (game.unavailable === 1 ? 'preview.' : 'previews.')
-  show('results')
-  $('recap').scrollTop = 0
-  $('resultsTitle').focus({ preventScroll: true })
+  recapPosition += page.length
+  $('moreResults').hidden = recapPosition >= game.results.length
 }
-$('again').onclick = () => {
-  player.unlock()
-  start(game.list)
-}
+$('moreResults').onclick = showMoreResults
+$('again').onclick = () => start(game.list)

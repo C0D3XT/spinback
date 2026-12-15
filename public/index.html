@@ -61,12 +61,13 @@
       <form id="import" novalidate>
         <div class="field">
           <svg><use href="#link"/></svg>
-          <input id="url" aria-label="Public playlist link" aria-describedby="error" placeholder="Paste a public playlist link" type="url" required maxlength="2048" spellcheck="false" autocapitalize="off" autocomplete="off">
+          <input id="url" aria-label="Public playlist link or copied track links" aria-describedby="error" placeholder="Paste a playlist or track links" type="url" required spellcheck="false" autocapitalize="off" autocomplete="off">
           <button type="button" class="paste" id="paste"><svg><use href="#clipboard"/></svg><span>Paste</span></button>
         </div>
         <p id="error" role="alert" hidden></p>
         <button class="primary" id="start" type="submit"><svg><use href="#play"/></svg><span>Start game</span></button>
       </form>
+      <button type="button" class="bulk-link" id="importTracks"><svg><use href="#clipboard"/></svg>Paste a full track list</button>
       <div class="sample-heading">Or try a playlist</div>
       <div class="samples">
         <button data-link="https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb"><img width="42" height="42" alt="" src="/covers/pop.svg"><span>Today’s Hits</span></button>
@@ -102,6 +103,7 @@
           <button class="primary" type="submit" id="submitGuess"><span>Skip</span><svg><use href="#skip"/></svg></button>
         </form>
         <p class="status" id="feedback" aria-live="polite"></p>
+        <button class="quiet" id="retryTrack" hidden>Retry loading song</button>
         <button class="quiet" id="skipGuess" hidden>Skip this clip</button>
       </div>
       <div id="reveal" hidden>
@@ -118,12 +120,29 @@
       <h1 tabindex="-1" id="resultsTitle">Game over</h1>
       <p class="subtitle" id="finalScore"></p>
       <ol class="rounds" id="recap"></ol>
+      <button class="quiet" id="moreResults" hidden>Show more songs</button>
       <p class="status" id="unavailable" hidden></p>
       <button class="primary" id="again"><svg><use href="#repeat"/></svg>Play again</button>
       <button class="quiet" id="changeList">Choose another playlist</button>
     </section>
   </main>
   <noscript>Enable JavaScript in your browser to play Spinback.</noscript>
+  <dialog id="trackImport" aria-labelledby="trackImportTitle">
+    <button class="dismiss" aria-label="Close" data-dismiss><svg><use href="#cross"/></svg></button>
+    <h2 id="trackImportTitle">Full track list</h2>
+    <p id="importInfo"></p>
+    <a id="openSource" target="_blank" rel="noopener noreferrer" hidden></a>
+    <p class="copy-guide" id="spotifyGuide">On a computer, click a song in Spotify, select all with <b>Ctrl+A</b> and copy with <b>Ctrl+C</b>. On Mac, use <b>⌘A</b> and <b>⌘C</b>.</p>
+    <p class="copy-guide" id="appleGuide" hidden>In Apple Music, use Share to copy song links. Paste them here together or in batches.</p>
+    <textarea id="trackText" rows="3" aria-label="Paste copied track links" placeholder="Paste copied tracks here" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+    <div class="track-tools">
+      <button id="pasteTracks"><svg><use href="#clipboard"/></svg>Paste</button>
+      <button id="resetTracks">Reset</button>
+    </div>
+    <p id="importStatus" role="status"></p>
+    <p class="fine">Paste as many batches as you need. Duplicate links count once. Songs without previews are skipped.</p>
+    <button class="primary" id="startTracks" disabled>Start game</button>
+  </dialog>
   <dialog id="instructions" aria-labelledby="howTitle">
     <button class="dismiss" aria-label="Close" data-dismiss><svg><use href="#cross"/></svg></button>
     <h2 id="howTitle">How to play</h2>
@@ -132,7 +151,7 @@
       <li><b>Listen to a short clip</b><p>Tap the record to play. Replay as often as you like. A wrong guess or a skip unlocks a longer clip, up to 15 seconds.</p></li>
       <li><b>Name the song</b><p>Type the title and press Enter, or search for a title or artist and select a song. Earlier guesses earn more points, up to five per song.</p></li>
     </ol>
-    <p class="fine">Only songs with available previews can play. Public pages may show just part of a playlist, often the first 100 songs on Spotify.</p>
+    <p class="fine">Long playlist? Paste the full selection of track links if the music service only shares part of the list. Choose All in Settings to play every available song.</p>
     <button class="primary" data-dismiss>Got it</button>
   </dialog>
   <dialog id="settings" aria-labelledby="settingsTitle">
@@ -148,6 +167,7 @@
       <label><input type="radio" name="rounds" value="20"><span>20</span></label>
       <label><input type="radio" name="rounds" value="0"><span>All</span></label>
     </fieldset>
+    <label class="custom-rounds">Custom song count<input id="customRounds" type="number" inputmode="numeric" min="1" step="1" placeholder="Enter number"></label>
     <fieldset id="clipOptions">
       <legend>Starting clip length</legend>
       <label><input type="radio" name="start" value="0.1"><span>0.1s</span></label>

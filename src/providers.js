@@ -93,7 +93,7 @@ export function parseSpotify(html, source) {
       preview: item.audioPreview?.url, url: 'https://open.spotify.com/track/' + id,
     }
   })
-  return playlist(source, entity.name || entity.title, tracks, tracks.length)
+  return { ...playlist(source, entity.name || entity.title, tracks, tracks.length), listed: tracks.length }
 }
 
 export function parseApple(html) {
@@ -103,20 +103,26 @@ export function parseApple(html) {
   const header = sections.find(s => s.itemKind === 'containerDetailHeaderLockup')
   const items = sections.filter(s => s.itemKind === 'trackLockup').flatMap(s => s.items)
   if (!schema && !items.length) throw new PlaylistError(unavailable, 404)
-  // Prefer the larger set. Some storefronts only include part of the list in
+  // Take the union. Some storefronts only include part of the list in
   // structured data, while others don't render the server-side track section.
   const serverIds = items.map(t => t?.contentDescriptor?.identifiers?.storeAdamID)
-  const schemaIds = (schema?.track ?? []).map(t => t.url?.match(/(?:\/|[?&]i=)(\d+)(?:[?&#]|$)/)?.[1])
+  const schemaTracks = Array.isArray(schema?.track) ? schema.track : []
+  const schemaIds = schemaTracks.map(t => t.url?.match(/[?&]i=(\d+)/)?.[1] ||
+    t.url?.match(/\/song\/(?:[^/]+\/)?(\d+)(?:[?&#]|$)/)?.[1])
   const ids = [...new Set([...serverIds, ...schemaIds].filter(id => /^\d{1,15}$/.test(id)).map(String))]
   if (!ids.length) throw new PlaylistError(noTracks, 422)
-  return { name: schema?.name || header?.items?.[0]?.title, ids, total: Number(schema?.numTracks) || ids.length }
+  const names = new Map(items.map((item, i) => [String(serverIds[i]), {
+    title: label(item.title), artist: label(item.artistName),
+  }]))
+  const total = Math.max(Number(schema?.numTracks) || 0, Number(header?.items?.[0]?.trackCount) || 0, ids.length)
+  return { name: schema?.name || header?.items?.[0]?.title, ids, total, names }
 }
 
-async function request(url, fetcher, allowRedirect = false) {
+async function request(url, fetcher, allowRedirect = false, timeout = 10000) {
   let response
   try {
     response = await fetcher(url, {
-      signal: AbortSignal.timeout(10000), redirect: 'manual',
+      signal: AbortSignal.timeout(timeout), redirect: 'manual',
       headers: { Accept: 'text/html, application/json', 'Accept-Language': 'en-US,en;q=0.8' },
     })
   } catch {
@@ -132,35 +138,106 @@ async function request(url, fetcher, allowRedirect = false) {
   return response
 }
 
-async function appleCatalog(source, page, fetcher) {
-  const { name, ids, total } = parseApple(page)
-  const batches = []
-  // Bound catalog calls per request, including in an edge-worker environment.
-  for (let n = 0; n < Math.min(ids.length, 400); n += 40) batches.push(ids.slice(n, n + 40))
-  const tracks = []
-  let failed = false
-  for (let n = 0; n < batches.length; n += 4) {
-    await Promise.all(batches.slice(n, n + 4).map(async batch => {
-      const url = 'https://itunes.apple.com/lookup?id=' + batch.join(',') + '&country=' + source.country
-      try {
-        const response = await request(url, fetcher)
-        const { results } = await response.json()
-        for (const item of results) {
-          const id = String(item.trackId)
-          if (item.kind !== 'song' || !batch.includes(id)) continue
-          tracks.push({
-            id, title: label(item.trackName), artist: label(item.artistName),
-            preview: item.previewUrl, url: 'https://music.apple.com/' + source.country + '/song/' + id,
-          })
-        }
-      } catch {
-        // Keep playable results if just one batch was unavailable.
-        failed = true
-      }
-    }))
+// Batch sizes only bound a single HTTP request. The browser keeps all song
+// IDs locally and asks for more batches as it moves through the shuffled list.
+const APPLE_BATCH = 40
+const SPOTIFY_BATCH = 5
+
+async function appleTracks(ids, country, fetcher) {
+  const url = 'https://itunes.apple.com/lookup?id=' + ids.join(',') + '&country=' + country
+  const response = await request(url, fetcher)
+  const { results } = await response.json()
+  if (!Array.isArray(results)) throw new PlaylistError(temporarilyDown, 503)
+  const tracks = new Map()
+  for (const item of results) {
+    const id = String(item.trackId)
+    if (item.kind !== 'song' || !ids.includes(id)) continue
+    const title = label(item.trackName)
+    const artist = label(item.artistName)
+    if (!title || !artist || !allowedPreview(item.previewUrl, 'Apple Music')) continue
+    tracks.set(id, {
+      id, title, artist, preview: item.previewUrl, url: 'https://music.apple.com/' + country + '/song/' + id,
+    })
   }
-  if (!tracks.length && failed) throw new PlaylistError(temporarilyDown, 503)
-  return playlist(source, name, tracks, total)
+  return [...tracks.values()]
+}
+
+async function spotifyTrack(id, fetcher) {
+  const url = 'https://open.spotify.com/embed/track/' + id
+  const response = await request(url, fetcher)
+  const item = jsonBlock(await response.text(), '__NEXT_DATA__')?.props?.pageProps?.state?.data?.entity
+  if (item?.type !== 'track' || item.uri !== 'spotify:track:' + id) return null
+  const title = label(item.title || item.name)
+  const artist = label(item.artists?.map(a => a.name).join(', ') || item.subtitle)
+  const preview = item.audioPreview?.url
+  if (!title || !artist || !allowedPreview(preview, 'Spotify')) return null
+  return { id, title, artist, preview, url: 'https://open.spotify.com/track/' + id }
+}
+
+export async function fetchTracks(input, fetcher = fetch) {
+  const { ids, service, country } = input ?? {}
+  const spotify = service === 'Spotify'
+  const pattern = spotify ? /^[A-Za-z0-9]{22}$/ : /^\d{1,15}$/
+  if (!Array.isArray(ids) || !ids.length || ids.length > (spotify ? SPOTIFY_BATCH : APPLE_BATCH) ||
+      !ids.every(id => typeof id === 'string' && pattern.test(id)) ||
+      (!spotify && (service !== 'Apple Music' || typeof country !== 'string' || !/^[a-z]{2}$/.test(country)))) {
+    throw new PlaylistError('Invalid track selection.')
+  }
+  const unique = [...new Set(ids)]
+  if (!spotify) return { tracks: await appleTracks(unique, country, fetcher) }
+  const tracks = await Promise.all(unique.map(async id => {
+    try { return await spotifyTrack(id, fetcher) }
+    catch (error) {
+      if (error.status === 404) return null
+      throw error
+    }
+  }))
+  return { tracks: tracks.filter(Boolean) }
+}
+
+async function appleCatalog(source, page, fetcher) {
+  const { name, ids, total, names } = parseApple(page)
+  const info = {
+    service: source.service, name: label(name) || 'My playlist', url: source.url,
+    total, country: source.country, listed: ids.length, partial: total > ids.length,
+  }
+  // With many pages, return the whole index instead of tying the lifetime
+  // of the import to one edge request or the availability of every preview.
+  if (ids.length > 5 * APPLE_BATCH) {
+    return { ...info, tracks: ids.map(id => ({ id, ...names.get(id) })) }
+  }
+  const batches = []
+  for (let i = 0; i < ids.length; i += APPLE_BATCH) batches.push(ids.slice(i, i + APPLE_BATCH))
+  const pages = await Promise.all(batches.map(async batch => {
+    try { return await appleTracks(batch, source.country, fetcher) }
+    catch { return batch.map(id => ({ id, ...names.get(id) })) }
+  }))
+  const tracks = pages.flat()
+  if (!tracks.length) throw new PlaylistError(noTracks, 422)
+  return { ...info, tracks }
+}
+
+async function spotifyCatalog(source, fetcher) {
+  const response = await request('https://open.spotify.com/embed/playlist/' + source.id, fetcher)
+  const list = parseSpotify(await response.text(), source)
+  // The embed does not paginate. The ordinary playlist page often publishes
+  // the actual count, which lets the player offer to complete a partial import.
+  if (list.listed >= 100) {
+    let count
+    try {
+      const html = await (await request(source.url, fetcher, false, 4500)).text()
+      const meta = html.match(/<meta\b[^>]*["']music:song_count["'][^>]*>/i)?.[0]
+      count = Number(meta?.match(/content=["'](\d+)["']/i)?.[1])
+    } catch { /* The public track list is still usable if the count is hidden. */ }
+    if (Number.isSafeInteger(count) && count >= list.listed) {
+      list.total = count
+      list.partial = count > list.listed
+    } else {
+      list.unknownTotal = true
+      list.partial = true
+    }
+  }
+  return list
 }
 
 export async function fetchPlaylist(value, fetcher = fetch) {
@@ -174,10 +251,7 @@ export async function fetchPlaylist(value, fetcher = fetch) {
       throw new PlaylistError('Open this link in a browser and copy the full open.spotify.com playlist address.')
     }
   }
-  if (source.service === 'Spotify') {
-    const url = 'https://open.spotify.com/embed/playlist/' + source.id
-    return parseSpotify(await (await request(url, fetcher)).text(), source)
-  }
+  if (source.service === 'Spotify') return spotifyCatalog(source, fetcher)
   let response = await request(source.url, fetcher, true)
   if (!response.ok) {
     const redirected = identify(new URL(response.headers.get('location'), source.url).href)

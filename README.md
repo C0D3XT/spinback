@@ -2,6 +2,16 @@
 
 A browser game for guessing songs from a Spotify or Apple Music playlist. Paste a **public playlist link** or choose one of the sample playlists to start. Players need a browser and an internet connection. There’s no app to install, streaming account to connect, or playlist file to upload.
 
+## Long playlists
+
+Spinback shuffles the entire selection before drawing the first song. There is no fixed playlist length in the game. A short game can start with the last track in a very large playlist.
+
+- **Spotify** often exposes just the first 100 songs through a public playlist link. When Spinback detects this, it shows the available count and offers to add the rest. On a computer, open the playlist in Spotify, click one song, select all with **Ctrl+A** and copy with **Ctrl+C**. On a Mac use **⌘A** and **⌘C**. Paste the copied tracks into Spinback. You can also choose **Paste a full track list** from the start screen.
+- **Apple Music** uses every song ID supplied by the public page. If the page omits songs, you can paste additional Apple Music song links. Album links that identify a song with the `i` parameter also work.
+- Paste one selection or several batches from the same service. Spinback counts each track ID once and skips songs without usable previews. Check the selection count before starting. Use **Settings → Songs per game → All** to play the whole selection, or choose a custom number.
+
+The browser keeps the full list in memory and loads missing metadata and previews in small groups as needed. Suggestions search the titles and artists loaded so far. A service may limit what it shares, and very large selections depend on the browser’s available memory.
+
 ## How to play
 
 1. Pick a playlist. Spinback shuffles the available songs without repeats.
@@ -28,7 +38,7 @@ Open [localhost on port 3000](http://localhost:3000). Set `PORT` or `HOST` to ch
 
 Deploy to a Node web host using `npm start` as the start command, with HTTPS for clipboard access. The playlist endpoint needs server-side outbound HTTPS, so static hosting alone, including GitHub Pages, cannot serve the full game.
 
-For an edge runtime, `npm run build` creates a standalone Worker ES module at `dist/server/index.js`. It includes the static files and exports a Fetch handler. The `.openai/hosting.json` manifest identifies the associated private ChatGPT Site. A fork should use its own Site ID when publishing with Sites.
+For an edge runtime, `npm run build` creates a standalone Worker ES module at `dist/server/index.js`. It includes the static files and exports a Fetch handler. The `.openai/hosting.json` manifest identifies the associated ChatGPT Site. A fork should use its own Site ID when publishing with Sites.
 
 ## Verification
 
@@ -38,8 +48,8 @@ For an edge runtime, `npm run build` creates a standalone Worker ES module at `d
 
 ## Music sources and limits
 
-- Spotify imports the tracks exposed by the public embed, commonly up to the first 100. Apple Music uses the public playlist page and looks up its song IDs in the matching storefront, up to 400 exposed IDs per import. These public interfaces and availability can change.
-- Private playlists, local files, podcasts, unavailable tracks and songs without previews are unsupported. Some short links need to be opened first to obtain the full playlist URL. Use **Share** and **Copy Link** in the music service.
+- Spotify playlist links use the public embed and the song count on the public page. Individual Spotify tracks use their public embeds. Apple Music song IDs are looked up in the matching storefront. Availability and the format of these public pages can change.
+- Private playlist links, local files, podcasts, unavailable tracks and songs without previews are unsupported. Some short links need to be opened first to obtain the full playlist URL. Use **Share** and **Copy Link** in the music service.
 - The server sends only validated requests to supported music services. It discards share tracking parameters and never stores playlists or audio. The browser requests previews directly from the provider. Clip timing uses Web Audio with a native audio fallback. A preview shorter than the selected clip plays to its end.
 - This is an independent game. Audio and catalog data remain with the providers and their rights holders. Review current streaming service terms and music rights before public distribution.
 

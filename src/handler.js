@@ -1,4 +1,4 @@
-import { fetchPlaylist, PlaylistError } from './providers.js'
+import { fetchPlaylist, fetchTracks, PlaylistError } from './providers.js'
 
 const headers = {
   'X-Content-Type-Options': 'nosniff',
@@ -19,7 +19,7 @@ function json(data, status = 200) {
 // exactly the same Request -> Response code, including playlist validation.
 export async function handle(request, assets, fetcher = fetch) {
   const { pathname } = new URL(request.url)
-  if (pathname === '/api/playlist') {
+  if (pathname === '/api/playlist' || pathname === '/api/tracks') {
     if (request.method !== 'POST') return json({ error: 'Use POST with a playlist URL.' }, 405)
     if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
       return json({ error: 'Expected JSON.' }, 415)
@@ -44,6 +44,7 @@ export async function handle(request, assets, fetcher = fetch) {
       return json({ error: 'Enter a playlist link.' }, 400)
     }
     try {
+      if (pathname === '/api/tracks') return json(await fetchTracks(input, fetcher))
       return json(await fetchPlaylist(input?.url, fetcher))
     } catch (e) {
       return e instanceof PlaylistError ? json({ error: e.message }, e.status)

@@ -329,3 +329,37 @@ fieldset input:focus-visible + span { outline: 2px solid white; outline-offset: 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
 }
+
+/* Import a full selection, including tracks beyond a provider's public page. */
+.bulk-link { margin-top: 1.05rem; font-size: .92rem; color: #c3c4c6; font-weight: 580; gap: .38rem }
+.bulk-link svg, .track-tools svg { width: 1.04rem; height: 1.04rem }
+.bulk-link + .sample-heading { margin-top: 1.15rem }
+#trackImport h2 { margin-right: 1.75rem; margin-bottom: 1rem }
+#trackImport p { overflow-wrap: anywhere }
+#openSource { display: inline-block; margin-top: .5rem; color: var(--lime); text-decoration: underline; text-underline-offset: .22em; font-weight: 600 }
+.copy-guide { margin: 1rem 0 .85rem }
+.copy-guide b { color: var(--fg); white-space: nowrap }
+#trackText, #customRounds {
+  background: #101113; color: var(--fg); font: inherit; border: 1px solid #44454a;
+  border-radius: 12px; padding: .8rem; caret-color: var(--lime);
+}
+#trackText { width: 100%; resize: vertical; display: block; min-height: 4.6rem; max-height: 25svh }
+.track-tools { display: flex; align-items: center; justify-content: space-between; margin: .44rem 0; font-size: .94rem }
+.track-tools button { padding: .5rem .3rem; color: #dbdce0 }
+#trackImport .fine { margin-top: .5rem; font-size: .88rem }
+#importStatus { color: var(--lime); font-weight: 600 }
+#importStatus.invalid { color: var(--red) }
+#startTracks:disabled { background: #36373a; color: var(--soft); cursor: default }
+#trackImport .primary { margin-top: 1.1rem }
+.custom-rounds { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .9rem; font-size: .92rem; color: var(--soft) }
+#customRounds { width: 8.8rem; min-width: 0; padding: .5rem .6rem; font-size: 1rem }
+#customRounds:invalid { border-color: var(--red) }
+#moreResults { margin-top: 0; font-size: .92rem }
+@media (hover: hover) {
+  .bulk-link:hover, .track-tools button:hover { color: var(--lime) }
+}
+@media (max-height: 840px) {
+  #landing .art { --disc: clamp(8.5rem, min(23.5svh, 46vw), 13rem) }
+  .bulk-link { margin-top: .8rem }
+  .bulk-link + .sample-heading { margin-top: .7rem }
+}
